@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Changed -- `laravel/framework` floor raised to 13.46
 
 - `laravel/framework` now requires `^13.46`. Releases from 13.0.0 to 13.45.x are named by security
@@ -269,4 +271,5 @@ reference the release-planning audit's register.
   combinations, and the JavaScript suite must reproduce every one. CI regenerates the fixture
   and fails if the committed copy disagrees.
 
-[Unreleased]: https://github.com/laranail/validation-js/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/laranail/validation-js/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/laranail/validation-js/compare/v0.1.0...v0.2.0
