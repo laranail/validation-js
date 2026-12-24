@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`not_in` follows Laravel 13.46.** An array now fails when any element is in the list, where the
+  browser passed every array without an `array` rule, and only refused one whose every element was
+  listed with it. A value also matches a parameter that is the same number written another way, so
+  `not_in:1` refuses `1.0`. The server already refused these; the browser showed a green tick.
+- **`doesnt_contain` skips nested arrays**, and reads `true` as `1` as PHP does. `[["foo"]]` was
+  refused by `doesnt_contain:foo` in the browser and accepted by the server.
+
 ## [0.2.0] - 2026-12-15
 
 ### Changed -- `laravel/framework` floor raised to 13.46
@@ -267,7 +276,7 @@ reference the release-planning audit's register.
   `PostalCode`, `Latitude`, `Longitude` and `CssColor`. A rule may advertise SEVERAL rules —
   `Latitude` is `numeric` plus `between:-90,90` — and a partial advertisement is dropped whole. Anything performing a checksum, a query or IO keeps the server default,
   and an advertised rule name the runner does not implement is ignored rather than shipped.
-- A differential test: the PHP suite records Laravel's own verdicts over 511 rule-and-value
+- A differential test: the PHP suite records Laravel's own verdicts over 537 rule-and-value
   combinations, and the JavaScript suite must reproduce every one. CI regenerates the fixture
   and fails if the committed copy disagrees.
 
