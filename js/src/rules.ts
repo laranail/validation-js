@@ -336,9 +336,7 @@ const ipv6Check: Check = (v) => {
 // Laravel switches to loose SUBSET semantics (array_diff — every element
 // in the list, nested arrays always fail); without one an array value
 // simply fails `in`. Stringifying the array got both directions wrong:
-// String(['a']) === 'a' green-ticked `in:a,b` for a multi-select, and
-// failed `not_in` for a value Laravel accepts. `not_in` is Laravel's own
-// definition — the exact negation of `in`.
+// String(['a']) === 'a' green-ticked `in:a,b` for a multi-select.
 const inCheck: Check = (v, p, c) => {
     if (Array.isArray(v)) {
         return (
@@ -348,6 +346,16 @@ const inCheck: Check = (v, p, c) => {
     }
 
     return Object.values(p).includes(str(v));
+};
+
+// Not the negation of `in`. Since Laravel 13.46 (laravel/framework#62703) an
+// array fails when ANY element is in the list, with or without an `array` rule,
+// and a value also matches a parameter that is the same number written another
+// way: `not_in:1` refuses '1.0'. A nested array matches nothing.
+const notInCheck: Check = (v, p) => {
+    const elements = v !== null && typeof v === 'object' ? Object.values(v) : [v];
+
+    return !elements.some((el) => Object.values(p).some((param) => matchesParameter(el, param)));
 };
 
 // `satisfies` rather than a Record annotation: the literal keeps its keys,
@@ -630,7 +638,7 @@ export const checks = {
     not_regex: (v, p) => !(toRegExp(p.pattern)?.test(str(v)) ?? false),
 
     in: inCheck,
-    not_in: (v, p, c) => !inCheck(v, p, c),
+    not_in: notInCheck,
 
     // Conditional presence. Each decides from OTHER fields whether this one
     // is required, then defers to the same emptiness test `required` uses.
@@ -717,8 +725,11 @@ export const checks = {
     // values. It is not a substring test — `contains:foo` fails for the string
     // 'a foo b', which is the opposite of what the name suggests.
     contains: (v, p) => Array.isArray(v) && Object.values(p).every((n) => v.map(str).includes(n)),
+    // Elements compare as PHP strings (laravel/framework#62704); a nested array
+    // is skipped, where String(['foo']) would have matched `foo`.
     doesnt_contain: (v, p) =>
-        Array.isArray(v) && !Object.values(p).some((n) => v.map(str).includes(n)),
+        Array.isArray(v) &&
+        !v.some((el) => !isNested(el) && Object.values(p).includes(phpString(el))),
 
     decimal: (v, p) => {
         // The fraction may be EMPTY — '1.' is inside Laravel's grammar, and
@@ -853,6 +864,45 @@ function phpInteger(value: unknown): boolean {
     } catch {
         return false;
     }
+}
+
+/** Whether the value reaches PHP as an array. */
+function isNested(value: unknown): boolean {
+    return value !== null && typeof value === 'object';
+}
+
+/** PHP's `(string)` cast, which writes `true` as '1' and `false` as ''. */
+function phpString(value: unknown): string {
+    if (typeof value === 'boolean') return value ? '1' : '';
+
+    return str(value);
+}
+
+/**
+ * Laravel's `valueMatchesAnyParameter`: the same string, or the same number.
+ *
+ * PHP compares two integer strings as 64-bit integers, so they are compared
+ * exactly here. Number() would round '9007199254740993' onto its neighbour and
+ * refuse a value the server accepts.
+ */
+function matchesParameter(value: unknown, parameter: string): boolean {
+    if (isNested(value)) return false;
+
+    const text = phpString(value);
+    if (text === parameter) return true;
+    if (!numeric(text) || !numeric(parameter)) return false;
+
+    const integer = /^\s*[+-]?\d+\s*$/;
+    if (integer.test(text) && integer.test(parameter)) {
+        return BigInt(unsigned(text)) === BigInt(unsigned(parameter));
+    }
+
+    return Number(text) === Number(parameter);
+}
+
+/** An integer string without the whitespace and leading `+` BigInt() refuses. */
+function unsigned(value: string): string {
+    return value.trim().replace(/^\+/, '');
 }
 
 /** The digit count of a value's string form, or null when it has non-digits. */

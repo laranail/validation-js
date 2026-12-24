@@ -83,19 +83,24 @@ it('writes the parity fixture from Laravel’s own verdicts', function (): void 
         'numeric|min:3'      => ['3', '2.9'],
         // Array values are the interesting ones: with an `array` rule Laravel
         // switches to loose SUBSET semantics (array_diff); without one an
-        // array value simply fails `in` (and passes `not_in`). A runner that
+        // array value simply fails `in`. A runner that
         // stringifies the array gets both directions wrong — String(['a'])
         // === 'a' is a green tick `in:a,b` never gave.
-        'in:a,b,c'          => ['a', 'd', '', ['a'], ['a', 'b']],
-        'not_in:a,b'        => ['c', 'a', ['a'], ['c']],
-        'array|in:a,b,c'    => [['a', 'b'], ['a', 'x'], [], [['nested']]],
-        'array|not_in:a,b'  => [['a'], ['c', 'd']],
-        'starts_with:ab,cd' => ['abc', 'cde', 'xyz'],
-        'ends_with:ing'     => ['testing', 'tested'],
-        'contains:foo'      => ['a foo b', 'a bar b'],
+        'in:a,b,c'   => ['a', 'd', '', ['a'], ['a', 'b']],
+        'not_in:a,b' => ['c', 'a', ['a'], ['c'], ['c', 'a'], [], [['a']]],
+        // Laravel 13.46 compares `not_in` by number as well as by string. The
+        // long integers differ only past the precision of a JavaScript number.
+        'not_in:1,2.50'           => ['1.0', '01', ' 1 ', '+1', 1, true, false, '2.5', '1e0', '3', '0x1', [3, '1.0']],
+        'not_in:9007199254740992' => ['9007199254740993', '9007199254740992', '9007199254740992.0'],
+        'array|in:a,b,c'          => [['a', 'b'], ['a', 'x'], [], [['nested']]],
+        'array|not_in:a,b'        => [['a'], ['c', 'd'], ['c', 'a']],
+        'starts_with:ab,cd'       => ['abc', 'cde', 'xyz'],
+        'ends_with:ing'           => ['testing', 'tested'],
+        'contains:foo'            => ['a foo b', 'a bar b'],
         // J12: the doesnt_* family and the non-array question for
         // doesnt_contain, previously untested in this grid.
-        'doesnt_contain:foo'      => [['foo'], ['bar'], 'a foo b', 'plain', 12],
+        'doesnt_contain:foo'      => [['foo'], ['bar'], 'a foo b', 'plain', 12, [['foo']]],
+        'doesnt_contain:1'        => [[1], ['1'], [true], [false], ['1.0'], ['01']],
         'doesnt_start_with:ab,cd' => ['abc', 'cde', 'xyz'],
         'doesnt_end_with:ing'     => ['testing', 'rested'],
         'accepted'                => ['yes', 'on', '1', 1, true, 'no', ''],

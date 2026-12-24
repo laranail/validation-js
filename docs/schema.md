@@ -65,7 +65,9 @@ rule name, an extra parameter. Three rules make that hold:
    (a PHP empty array has no way to say which it meant), and `in`/`not_in`
    comparisons follow the server's Laravel — 13.26 tightened them from
    loose to strict, so a runner talking to an older server may disagree on
-   `in:10` vs `"10.0"`; both halves here track current Laravel.
+   `in:10` vs `"10.0"`; both halves here track current Laravel. Since 13.46
+   `not_in` compares by number as well: `not_in:10` refuses `"10.0"`, while
+   `in:10` still does not accept it.
 
 So the four combinations behave like this:
 
